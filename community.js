@@ -39,7 +39,7 @@
   async function loadProfile() {
     profile = null;
     if (!client || !user) return null;
-    const { data, error } = await client.from("profiles").select("id, display_name, role").eq("id", user.id).maybeSingle();
+    const { data, error } = await client.from("profiles").select("id, display_name, role, kem_editable_point_ids").eq("id", user.id).maybeSingle();
     if (error) throw normalizeError(error, "Не удалось загрузить профиль");
     profile = data || { id: user.id, display_name: user.email?.split("@")[0] || "Участник", role: "participant" };
     schemaReady = true;
@@ -417,4 +417,3 @@
     subscribeToWorkspace
   };
 })();
-

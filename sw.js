@@ -1,4 +1,4 @@
-const CACHE_NAME = "kem-family-routes-v20261115-edit-order-1";
+const CACHE_NAME = "kem-family-routes-v20261208-demo-1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -86,4 +86,3 @@ self.addEventListener("fetch", event => {
     }))
   );
 });
-

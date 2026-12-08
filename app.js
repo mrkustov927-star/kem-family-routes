@@ -600,6 +600,15 @@
     return Boolean(state.community?.authenticated);
   }
 
+  function restrictedEditing() {
+    // Missing profile data must not expose editor controls during sign-in.
+    return userIsAuthenticated() && state.community.profile?.kem_editable_point_ids !== null;
+  }
+
+  function canEditCard(pointId) {
+    return !restrictedEditing() || state.community.profile?.kem_editable_point_ids?.includes(pointId) === true;
+  }
+
   function requireParticipant(message = "Для общей правки войдите как участник") {
     if (userIsAuthenticated()) return true;
     showToast(message);
@@ -1058,7 +1067,7 @@
           popupAnchor: [0, -58]
         })
       }).addTo(state.routeLayer);
-      marker.bindPopup(`<strong>${escapeHtml(record.title)}</strong><br><small>Общая точка проекта</small><br><button class="popup-button" onclick="window.openKemSharedPoint('${record.id}')">Редактировать →</button>`);
+      marker.bindPopup(`<strong>${escapeHtml(record.title)}</strong><br><small>Общая точка проекта</small><br><button class="popup-button" onclick="window.${canEditCard(record.id) ? "openKemSharedPoint" : "openKemPoint"}('${record.id}')">${canEditCard(record.id) ? "Редактировать" : "Открыть карточку"} →</button>`);
     });
 
     if (state.routeEditMode) {
@@ -1152,7 +1161,7 @@
         [record.latitude, record.longitude],
         sharedPointMarkerHtml(record),
         record.short_title || record.title,
-        () => openSharedPointEditor(record.id)
+        () => canEditCard(record.id) ? openSharedPointEditor(record.id) : openPoint(record.id)
       );
     });
 
@@ -1337,7 +1346,7 @@
       const addPhotoAction = `<button class="plan-action" type="button" data-add-photo-point="${escapeHtml(point.id)}">＋ Фото</button>`;
       const statusText = curated ? "✓ исторический материал подготовлен" : ready ? "✓ карточка готова" : "○ исследуем";
       const coordinateNote = Array.isArray(point.coordinates) ? "" : '<span class="plan-coordinate-note">Ещё не отмечена на карте</span>';
-      return `<li class="plan-item ${ready ? "plan-item--ready" : ""}" data-route-point-id="${escapeHtml(point.id)}"><span class="plan-item__number">${escapeHtml(pointDisplayNumber(point))}</span><div><h3>${escapeHtml(pointLabel(point))}</h3>${summary ? `<p class="plan-item__summary">${escapeHtml(summary)}</p>` : ""}<div class="plan-item__meta"><span class="plan-status">${statusText}</span>${coordinateNote}${photoAction}${addPhotoAction}${action}${editAction}</div></div></li>`;
+      return `<li class="plan-item ${ready ? "plan-item--ready" : ""}" data-route-point-id="${escapeHtml(point.id)}"><span class="plan-item__number">${escapeHtml(pointDisplayNumber(point))}</span><div><h3>${escapeHtml(pointLabel(point))}</h3>${summary ? `<p class="plan-item__summary">${escapeHtml(summary)}</p>` : ""}<div class="plan-item__meta"><span class="plan-status">${statusText}</span>${coordinateNote}${photoAction}${restrictedEditing() ? "" : addPhotoAction}${action}${canEditCard(point.id) ? editAction : ""}</div></div></li>`;
     }).join("") : '<li class="plan-empty">В этом маршруте пока нет точек для выбранного раздела.</li>';
   }
 
@@ -1360,7 +1369,7 @@
       : photo.isDraft
         ? `<p><button class="text-button text-button--danger" type="button" data-delete-photo-draft="${photo.id}">Удалить этот черновик</button></p>`
         : `<p><button class="text-button" type="button" data-edit-point="${photo.pointId}">Уточнить подпись или автора →</button></p>`;
-    els.photoDialogContent.innerHTML = `<img class="photo-viewer__image" src="${photo.src}" alt="${escapeHtml(photo.alt || photo.title)}"><div class="photo-viewer__copy"><p class="eyebrow">${photo.isDraft ? "Черновик участника" : `Фото · точка ${escapeHtml(photoPointDetails(photo.pointId)?.number ?? "—")}`}</p><h2>${escapeHtml(photo.title)}</h2><p>${escapeHtml(photo.caption)}</p><div class="photo-meta"><div><strong>Дата</strong><span>${escapeHtml(photo.date || "Не указана")}</span></div><div><strong>Автор</strong><span>${escapeHtml(photo.author)}</span></div><div><strong>Источник</strong><span>${escapeHtml(photo.source || "Личный материал")}</span></div><div><strong>Статус прав</strong><span>${escapeHtml(photo.rightsStatus)}</span></div></div>${draftAction}</div>`;
+    els.photoDialogContent.innerHTML = `<img class="photo-viewer__image" src="${photo.src}" alt="${escapeHtml(photo.alt || photo.title)}"><div class="photo-viewer__copy"><p class="eyebrow">${photo.isDraft ? "Черновик участника" : `Фото · точка ${escapeHtml(photoPointDetails(photo.pointId)?.number ?? "—")}`}</p><h2>${escapeHtml(photo.title)}</h2><p>${escapeHtml(photo.caption)}</p><div class="photo-meta"><div><strong>Дата</strong><span>${escapeHtml(photo.date || "Не указана")}</span></div><div><strong>Автор</strong><span>${escapeHtml(photo.author)}</span></div><div><strong>Источник</strong><span>${escapeHtml(photo.source || "Личный материал")}</span></div><div><strong>Статус прав</strong><span>${escapeHtml(photo.rightsStatus)}</span></div></div>${restrictedEditing() ? "" : draftAction}</div>`;
     els.photoDialog.showModal();
   }
 
@@ -1380,6 +1389,7 @@
   }
 
   function openPhotoUpload(pointId = "") {
+    if (restrictedEditing()) return;
     if (els.pointDialog.open) els.pointDialog.close();
     if (els.photoDialog.open) els.photoDialog.close();
     if (els.draftPointDialog.open) els.draftPointDialog.close();
@@ -1442,6 +1452,7 @@
   }
 
   async function changePointCover(pointId) {
+    if (restrictedEditing()) return;
     if (!requireParticipant("Чтобы изменить обложку, войдите как участник")) return;
     const point = guidedPoints.find(item => item.id === pointId);
     const record = state.sharedPointRecords.find(item => item.id === pointId) || pointRecordForEditor(pointId);
@@ -1483,6 +1494,7 @@
   }
 
   async function resetPointCover(pointId) {
+    if (restrictedEditing()) return;
     if (!requireParticipant("Чтобы изменить обложку, войдите как участник")) return;
     const record = state.sharedPointRecords.find(item => item.id === pointId);
     if (!record) {
@@ -1537,6 +1549,7 @@
   }
 
   function setCoordinateMode(enabled) {
+    if (enabled && restrictedEditing()) return;
     if (enabled && state.routeEditMode) setRouteEditMode(false);
     if (enabled && state.routeReviewMode) setRouteReviewMode(false);
     if (!enabled) {
@@ -1552,6 +1565,7 @@
   }
 
   function setRouteReviewMode(enabled) {
+    if (enabled && restrictedEditing()) return;
     if (enabled && state.routeEditMode) setRouteEditMode(false);
     if (enabled && state.coordinateMode) setCoordinateMode(false);
     state.routeReviewMode = enabled;
@@ -1575,6 +1589,7 @@
   }
 
   function setRouteEditMode(enabled) {
+    if (enabled && restrictedEditing()) return;
     if (enabled && !requireParticipant("Для общего маршрута войдите как участник")) return;
     if (enabled) {
       if (state.coordinateMode) setCoordinateMode(false);
@@ -1735,6 +1750,7 @@
   }
 
   function openDraftPoint(editId) {
+    if (restrictedEditing()) return;
     const draft = state.edits.find(edit => edit.id === editId && edit.field === "new-point");
     if (!draft) return;
     if (userIsAuthenticated()) {
@@ -1761,6 +1777,7 @@
   }
 
   function startSharedPointRelocation() {
+    if (restrictedEditing()) return;
     if (!requireParticipant()) return;
     const pointId = document.querySelector("#sharedPointId").value;
     const pointTitle = document.querySelector("#sharedPointTitle").value.trim() || "точки";
@@ -1918,7 +1935,7 @@
     const links = evidenceLinks.filter(item => item && safeExternalUrl(item.url)).map(item => `<li><a href="${escapeHtml(safeExternalUrl(item.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.label || "Открыть документ")}</a>${item.note ? ` — ${escapeHtml(item.note)}` : ""}</li>`).join("");
     const summary = evidence.summary || (!figures && !links && !evidence.next ? "Материалы для этой точки ещё не добавлены." : "");
     return `<section class="visual-evidence" aria-label="Фото и документы">
-      <div class="visual-evidence__heading"><h3>Фото и документы</h3><button class="visual-evidence__edit" type="button" data-edit-visual-evidence="${escapeHtml(pointId)}">✎ Редактировать</button></div>
+      <div class="visual-evidence__heading"><h3>Фото и документы</h3>${canEditCard(pointId) ? `<button class="visual-evidence__edit" type="button" data-edit-visual-evidence="${escapeHtml(pointId)}">✎ Редактировать</button>` : ""}</div>
       ${summary ? `<p>${escapeHtml(summary)}</p>` : ""}
       ${figures ? `<div class="visual-evidence__grid">${figures}</div>` : ""}
       ${links ? `<ul class="visual-evidence__links">${links}</ul>` : ""}
@@ -1944,7 +1961,7 @@
       <legend>Фотография или изображение</legend>
       ${preview ? `<div class="visual-editor__preview"><img src="${escapeHtml(preview)}" alt="${escapeHtml(row.visualOriginal.alt || row.visualOriginal.caption || "Текущее изображение")}" loading="lazy"><span>Текущее изображение</span></div>` : ""}
       <label>Ссылка на изображение<input type="url" data-visual-field="url" value="${value("url")}" placeholder="https://..."></label>
-      <label>Или загрузить с устройства<input type="file" data-visual-file accept="image/jpeg,image/png,image/webp"></label>
+      ${!restrictedEditing() ? `<label>Или загрузить с устройства<input type="file" data-visual-file accept="image/jpeg,image/png,image/webp"></label>` : ""}
       <p class="form-note">JPG, PNG или WebP, до 10 МБ. Выбранный файл заменит изображение по ссылке.</p>
       <label>Подпись<textarea data-visual-field="caption" rows="2" placeholder="Что изображено и когда сделан снимок">${value("caption")}</textarea></label>
       <details><summary>Автор, источник и права</summary><div class="visual-editor__metadata">
@@ -1976,6 +1993,7 @@
   }
 
   function openVisualEditor(pointId) {
+    if (!canEditCard(pointId)) return;
     if (!requireParticipant("Чтобы редактировать фото и документы, войдите как участник")) return;
     const record = state.sharedPointRecords.find(item => item.id === pointId);
     if (!record) {
@@ -2054,7 +2072,7 @@
 
   async function saveVisualEditor(event) {
     event.preventDefault();
-    if (!visualEditorSession || !requireParticipant()) return;
+    if (!visualEditorSession || !canEditCard(visualEditorSession.pointId) || !requireParticipant()) return;
     els.visualEditorError.hidden = true;
     let draft;
     try { draft = collectVisualEditor(); }
@@ -2112,7 +2130,7 @@
       }
     }
 
-    const coverActions = userIsAuthenticated() ? `
+    const coverActions = userIsAuthenticated() && !restrictedEditing() ? `
       <div class="dialog-visual__actions" aria-label="Обложка карточки">
         <button class="dialog-visual__button" type="button" data-change-point-cover="${escapeHtml(point.id)}">▣ Изменить обложку</button>
         ${point.coverImage ? `<button class="dialog-visual__button dialog-visual__button--danger" type="button" data-reset-point-cover="${escapeHtml(point.id)}">Вернуть фото из галереи</button>` : ""}
@@ -2138,8 +2156,8 @@
       <h3>Важно</h3><p>${escapeHtml(point.safety)}</p>
       <details><summary>Редакционные заметки и проверка координат</summary><p class="muted">${escapeHtml(point.coordinateNote)}</p>${point.localCheck ? `<p class="research-note"><strong>Что ещё проверить:</strong> ${escapeHtml(point.localCheck)}</p>` : ""}</details>
       <div class="dialog-actions">
-        <button class="button button--ghost" type="button" data-add-photo-point="${point.id}">Добавить фото</button>
-        <button class="button button--ghost" type="button" data-edit-point="${point.id}">${userIsAuthenticated() ? "Редактировать точку" : "Предложить правку"}</button>
+        ${!restrictedEditing() ? `<button class="button button--ghost" type="button" data-add-photo-point="${point.id}">Добавить фото</button>` : ""}
+        ${canEditCard(point.id) ? `<button class="button button--ghost" type="button" data-edit-point="${point.id}">${userIsAuthenticated() ? "Редактировать точку" : "Предложить правку"}</button>` : ""}
         ${selectedIndex >= 0 ? `<button class="button button--primary" type="button" data-complete-point="${point.id}">${state.completed.has(point.id) ? "Отметить непройденной" : "Точка пройдена"}</button>` : ""}
       </div>`;
     bindEvidenceImageFallbacks(els.pointDialogContent);
@@ -2159,6 +2177,9 @@
   function renderAuthState() {
     const auth = state.community || {};
     const authenticated = Boolean(auth.authenticated);
+    const limited = restrictedEditing();
+    document.body.classList.toggle("limited-editing", limited);
+    document.querySelector("#profileDisplayName").readOnly = limited;
     const passwordRecovery = Boolean(auth.passwordRecovery);
     const locked = !authenticated || passwordRecovery;
     const wasLocked = document.body.classList.contains("access-locked");
@@ -2182,7 +2203,7 @@
     els.accountButton.textContent = profileName.split(/\s+/)[0].slice(0, 18);
     document.querySelector("#profileName").textContent = profileName;
     document.querySelector("#profileEmail").textContent = auth.user?.email || "";
-    document.querySelector("#profileRole").textContent = roles[auth.profile?.role] || "участник";
+    document.querySelector("#profileRole").textContent = limited ? "Демо-доступ" : roles[auth.profile?.role] || "участник";
     document.querySelector("#profileAvatar").textContent = profileName.trim().charAt(0).toUpperCase() || "У";
     document.querySelector("#profileDisplayName").value = profileName;
   }
@@ -2276,6 +2297,7 @@
   }
 
   function openSharedPointEditor(pointId) {
+    if (!canEditCard(pointId)) return;
     if (!requireParticipant()) return;
     const point = pointRecordForEditor(pointId);
     if (!point) return;
@@ -2288,7 +2310,7 @@
     document.querySelector("#sharedPointRouteId").value = state.activeRouteId;
     document.querySelector("#sharedPointOriginalNumber").value = routeNumber;
     const orderInput = document.querySelector("#sharedPointRouteNumber");
-    orderInput.disabled = routeNumber === "—";
+    orderInput.disabled = restrictedEditing() || routeNumber === "—";
     orderInput.required = routeNumber !== "—";
     orderInput.max = selectedRoutePoints().length;
     orderInput.value = routeNumber === "—" ? "" : routeNumber;
@@ -2315,6 +2337,7 @@
   }
 
   function openEdit(pointId) {
+    if (!canEditCard(pointId)) return;
     if (userIsAuthenticated()) {
       openSharedPointEditor(pointId);
       return;
@@ -2386,7 +2409,7 @@
         ${visualEvidence(point.id)}
         <section class="guide-reference"><h3>Источники</h3><ul class="source-list">${sourceList(point)}</ul></section>
         ${point.localCheck ? `<details class="guide-reference"><summary>Редакционные заметки</summary><p class="research-note"><strong>Что ещё проверить:</strong> ${escapeHtml(point.localCheck)}</p></details>` : ""}
-        <p><button class="text-button" type="button" data-edit-point="${point.id}">Есть уточнение? Предложить правку →</button></p>
+        ${canEditCard(point.id) ? `<p><button class="text-button" type="button" data-edit-point="${point.id}">Есть уточнение? Предложить правку →</button></p>` : ""}
       </div>
     </div>`;
     bindEvidenceImageFallbacks(els.guideContent);
@@ -2430,7 +2453,7 @@
     if (!community || !state.community.available) return;
     if (!quiet) setSyncStatus("loading", "Синхронизация");
     try {
-      if (seed && userIsAuthenticated()) {
+      if (seed && userIsAuthenticated() && !restrictedEditing()) {
         try {
           await community.seedPoints(pointSeedRecords());
         } catch (seedError) {
@@ -2462,9 +2485,13 @@
     }
     community.on((event, payload) => {
       if (event === "auth") {
+        if (state.community?.user?.id !== payload.user?.id) {
+          document.querySelectorAll("dialog[open]").forEach(dialog => { if (dialog !== els.authDialog) dialog.close(); });
+        }
         state.community = payload;
         renderAuthState();
         renderPlan();
+        renderGuide();
         refreshCommunityWorkspace({ seed: payload.authenticated, quiet: true });
       } else if (event === "password-recovery") {
         state.community = payload;
@@ -2824,6 +2851,7 @@
 
   els.photoUploadForm.addEventListener("submit", async event => {
     event.preventDefault();
+    if (restrictedEditing()) return;
     const formData = new FormData(els.photoUploadForm);
     const file = els.photoFile.files?.[0];
     const point = photoPointDetails(formData.get("pointId"));
@@ -2895,6 +2923,7 @@
     event.preventDefault();
     if (!requireParticipant()) return;
     const formData = new FormData(els.sharedPointForm);
+    if (!canEditCard(formData.get("id"))) return;
     const existing = state.sharedPointRecords.find(point => point.id === formData.get("id")) || pointRecordForEditor(formData.get("id"));
     const latitudeText = String(formData.get("lat") || "").trim().replace(",", ".");
     const longitudeText = String(formData.get("lng") || "").trim().replace(",", ".");
@@ -2911,7 +2940,7 @@
     const content = existing?.content || {};
     let routeMove = null;
     const originalNumber = String(formData.get("originalRouteNumber") || "");
-    if (originalNumber !== "—") {
+    if (!restrictedEditing() && originalNumber !== "—") {
       try {
         const requestedNumber = Number(formData.get("routeNumber"));
         if (requestedNumber !== Number(originalNumber)) {
@@ -2988,6 +3017,7 @@
 
   els.coordinateForm.addEventListener("submit", async event => {
     event.preventDefault();
+    if (restrictedEditing()) return;
     const formData = new FormData(els.coordinateForm);
     const isNewPoint = formData.get("pointId") === "__new__";
     const planned = isNewPoint ? null : route.plannedPoints.find(point => point.id === formData.get("pointId"));
@@ -3125,4 +3155,3 @@
     });
   }
 })();
-

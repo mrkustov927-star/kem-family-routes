@@ -13,6 +13,9 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="./styles.css?v=20261115-point-presentation-1">
   <style>body.access-locked > :not(#authDialog):not(#toast):not(script){visibility:hidden;pointer-events:none} body.access-locked #authDialog .dialog-close{display:none}</style>
+  <style>
+    .limited-editing :is(#coordinateModeButton, #routeEditButton, #routeReviewButton, #addPhotoButton, #sharedPointRelocateButton, #saveProfileButton) { display: none !important; }
+  </style>
 </head>
 <body class="access-locked">
   <a class="skip-link" href="#main">Перейти к маршруту</a>
@@ -430,8 +433,7 @@
   <script src="./routes.js?v=20261115-cards-1"></script>
   <script src="./intervention-cards.js?v=20261115-cards-1"></script>
   <script src="./supabase-config.js?v=20260718-2"></script>
-  <script src="./community.js?v=20261115-edit-order-1"></script>
-  <script src="./app.js?v=20261115-edit-order-1"></script>
+  <script src="./community.js?v=20261208-demo-1"></script>
+  <script src="./app.js?v=20261208-demo-1"></script>
 </body>
 </html>
-
