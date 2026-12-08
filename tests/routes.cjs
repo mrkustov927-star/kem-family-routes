@@ -34,6 +34,7 @@ assert(boundary > 0);
 vm.runInContext(source.slice(0,boundary) + '\nwindow.testRoutes={state,els,selectRoute,selectedRoutePoints,selectedRouteGeometry,activeRouteLine,applySharedWorkspace,updateProgress,saveProgress,renderGuide,openPoint,saveSharedRoute,selectedRouteIssues,pointDisplayNumber,renderPlan,renderPlanFilters,renderPoints,renderYandexObjects,redrawLeafletRoute,renderPhotos,photoPointDetails,pointSeedRecords,pointRecordForEditor,pointCover,pointCoverMarkup,isPlaceholderCover,pointLabel,allPhotos,openSharedPointEditor,prepareRouteMove};\n})();', context);
 const api = context.window.testRoutes;
 api.state.community.authenticated = true;
+api.state.community.profile = { role: 'participant', kem_editable_point_ids: null };
 api.state.routeCoordinates = api.selectedRouteGeometry();
 assert.equal(api.selectedRoutePoints().length,54);
 api.updateProgress();
@@ -353,4 +354,3 @@ api.state.routeDraft = [[64.945,34.61],[64.946,34.62]];
   console.log(JSON.stringify({coverAudit:{checked:audit.length,withImage:audit.filter(point=>point.cover).length,withoutImage:audit.filter(point=>!point.cover).map(point=>point.id)},editorRouteNumber:'passed',clearedShortTitle:'passed',legacyStreetPhoto:'passed',coverCredits:'passed'}));
   console.log(JSON.stringify({syntax:'passed',builtInRoutes:3,mainPoints:54,shortRoutePoints:9,cathedralRoutePoints:21,interventionCards:8,unmappedCardContentAndSeeds:'passed',routeOverview:'passed',allViewNumbering:'passed',bothMapProviders:'passed',unmappedSharedPoint:'passed',progressIsolation:'passed',lineIsolation:'passed',draftAndSaveGuards:'passed',emptyRoute:'passed',outOfRouteCards:'passed',quotaFailure:'passed'}));
 })().catch(error=>{console.error(error);process.exitCode=1;});
-
