@@ -1,4 +1,4 @@
-const CACHE_NAME = "kem-family-routes-v20261208-demo-1";
+const CACHE_NAME = "kem-family-routes-v20261208-recovery-2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -42,8 +42,6 @@ self.addEventListener("activate", event => {
     caches.keys()
       .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
-      .then(() => self.clients.matchAll({ type: "window" }))
-      .then(clients => Promise.all(clients.map(client => client.navigate(client.url))))
   );
 });
 

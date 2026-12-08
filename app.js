@@ -2190,6 +2190,8 @@
     els.authRecovery.hidden = !passwordRecovery;
     els.authSignedIn.hidden = !authenticated || passwordRecovery;
     els.accountButton.classList.toggle("is-authenticated", authenticated);
+    document.querySelector("#passwordFormEmail").textContent = passwordRecovery ? auth.user?.email || "" : "";
+    document.querySelector("#authEmail").required = !authenticated && !passwordRecovery;
     if (passwordRecovery) {
       els.accountButton.textContent = "Новый пароль";
       return;
@@ -2508,6 +2510,9 @@
     try {
       setSyncStatus("loading", "Подключение");
       state.community = await community.init();
+      if (new URLSearchParams(window.location.search).get("password-recovery") === "1" && !state.community.authenticated) {
+        setPasswordResetStatus("В этой вкладке не удалось подтвердить ссылку восстановления. Введите почту и нажмите «Забыли пароль?», затем откройте самое новое письмо.", "error");
+      }
       renderAuthState();
       if (!state.community.available) {
         setSyncStatus("local", "Локально");
@@ -2624,6 +2629,10 @@
   });
   els.authForm.addEventListener("submit", async event => {
     event.preventDefault();
+    if (state.community?.passwordRecovery) {
+      document.querySelector("#saveNewPasswordButton").click();
+      return;
+    }
     const email = document.querySelector("#authEmail").value.trim();
     const password = document.querySelector("#authPassword").value;
     if (!email || !password) {
@@ -2684,21 +2693,29 @@
       updatePasswordResetCooldown();
     }
   });
+  document.querySelector("#changeProfilePassword").addEventListener("click", () => community.openPasswordForm());
+  document.querySelector("#cancelPasswordChange").addEventListener("click", () => {
+    document.querySelector("#newAuthPassword").value = "";
+    document.querySelector("#confirmAuthPassword").value = "";
+    document.querySelector("#passwordFormStatus").textContent = "";
+    community.closePasswordForm();
+  });
   document.querySelector("#saveNewPasswordButton").addEventListener("click", async () => {
     const password = document.querySelector("#newAuthPassword").value;
     const confirmation = document.querySelector("#confirmAuthPassword").value;
     if (password.length < 8) {
-      showToast("Новый пароль должен содержать не менее 8 символов");
+      document.querySelector("#passwordFormStatus").textContent = "Новый пароль должен содержать не менее 8 символов";
       return;
     }
     if (password !== confirmation) {
-      showToast("Пароли не совпадают");
+      document.querySelector("#passwordFormStatus").textContent = "Пароли не совпадают";
       return;
     }
     const button = document.querySelector("#saveNewPasswordButton");
     button.disabled = true;
     button.textContent = "Сохраняем…";
     try {
+      document.querySelector("#passwordFormStatus").textContent = "";
       await community.updatePassword(password);
       state.community = community.current();
       document.querySelector("#newAuthPassword").value = "";
@@ -2707,7 +2724,7 @@
       if (els.authDialog.open) els.authDialog.close();
       showToast("Пароль изменён. Вы вошли в свою учётную запись");
     } catch (error) {
-      showToast(error.message || "Не удалось изменить пароль");
+      document.querySelector("#passwordFormStatus").textContent = error.message || "Не удалось изменить пароль";
     } finally {
       button.disabled = false;
       button.textContent = "Сохранить новый пароль";

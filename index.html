@@ -322,12 +322,15 @@
       </div>
       <div id="authRecovery" hidden>
         <h2>Новый пароль</h2>
+        <p id="passwordFormEmail"></p>
         <p class="muted">Придумайте новый пароль для своей учётной записи. Он должен содержать не менее 8 символов.</p>
         <label>Новый пароль<input id="newAuthPassword" name="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Не менее 8 символов"></label>
         <label>Повторите пароль<input id="confirmAuthPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Введите пароль ещё раз"></label>
         <div class="dialog-actions">
+          <button class="button button--ghost" type="button" id="cancelPasswordChange">Отмена</button>
           <button class="button button--primary" id="saveNewPasswordButton" type="button">Сохранить новый пароль</button>
         </div>
+        <p id="passwordFormStatus" role="status" aria-live="polite"></p>
         <p class="form-note">После сохранения вы останетесь в своей учётной записи. Права администратора и материалы не изменятся.</p>
       </div>
       <div id="authSignedIn" hidden>
@@ -335,6 +338,7 @@
         <div class="profile-card"><span class="profile-card__avatar" id="profileAvatar">У</span><div><strong id="profileName">Участник</strong><small id="profileEmail"></small><em id="profileRole">участник</em></div></div>
         <label>Имя на карте<input id="profileDisplayName" name="displayName" autocomplete="name" maxlength="80"></label>
         <div class="dialog-actions dialog-actions--split">
+          <button class="button button--ghost" id="changeProfilePassword" type="button">Сменить пароль</button>
           <button class="text-button text-button--danger" id="signOutButton" type="button">Выйти</button>
           <button class="button button--primary" id="saveProfileButton" type="button">Сохранить имя</button>
         </div>
@@ -433,7 +437,7 @@
   <script src="./routes.js?v=20261115-cards-1"></script>
   <script src="./intervention-cards.js?v=20261115-cards-1"></script>
   <script src="./supabase-config.js?v=20260718-2"></script>
-  <script src="./community.js?v=20261208-demo-1"></script>
-  <script src="./app.js?v=20261208-demo-1"></script>
+  <script src="./community.js?v=20261208-recovery-2"></script>
+  <script src="./app.js?v=20261208-recovery-2"></script>
 </body>
 </html>

@@ -10,6 +10,31 @@
   let schemaReady = false;
   let realtimeChannel = null;
   let passwordRecovery = false;
+  const recoveryKey = "kem-family-routes:password-form";
+  function rememberPasswordForm(id) {
+    passwordRecovery = Boolean(id);
+    try {
+      if (id) window.sessionStorage.setItem(recoveryKey, id);
+      else window.sessionStorage.removeItem(recoveryKey);
+    } catch { /* The current tab still works without storage. */ }
+  }
+
+  function restorePasswordForm(session) {
+    try {
+      passwordRecovery = Boolean(session?.user && window.sessionStorage.getItem(recoveryKey) === session.user.id);
+    } catch { if (!session) passwordRecovery = false; }
+  }
+
+  function openPasswordForm() {
+    if (!user) return;
+    rememberPasswordForm(user.id);
+    emit("auth", current());
+  }
+
+  function closePasswordForm() {
+    rememberPasswordForm(null);
+    emit("auth", current());
+  }
 
   function emit(event, payload) {
     listeners.forEach(listener => {
@@ -51,6 +76,7 @@
     const { data, error } = await client.auth.getSession();
     if (error) throw normalizeError(error, "Не удалось проверить вход");
     user = data.session?.user || null;
+    restorePasswordForm(data.session);
     if (user) {
       try { await loadProfile(); } catch (error) { emit("error", error); }
     } else {
@@ -65,13 +91,22 @@
       emit("unavailable", { reason: "config" });
       return current();
     }
+    const callback = new URLSearchParams((window.location.hash || "").slice(1));
+    let recoveryAccess = callback.get("type") === "recovery" ? callback.get("access_token") : null;
     client = sdk.createClient(config.url, config.publishableKey, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
     client.auth.onAuthStateChange((event, session) => {
       window.setTimeout(async () => {
         user = session?.user || null;
-        if (event === "PASSWORD_RECOVERY") passwordRecovery = true;
+        if (user && (event === "PASSWORD_RECOVERY" || (recoveryAccess && session.access_token === recoveryAccess))) {
+          rememberPasswordForm(user.id);
+          recoveryAccess = null;
+        } else if (event === "SIGNED_OUT") {
+          rememberPasswordForm(null);
+        } else {
+          restorePasswordForm(session);
+        }
         if (user) {
           try { await loadProfile(); } catch (error) { emit("error", error); }
         } else {
@@ -132,7 +167,7 @@
     if (!client || !user) throw new Error("Ссылка восстановления недействительна или уже истекла. Запросите новое письмо");
     const { error } = await client.auth.updateUser({ password });
     if (error) throw normalizeError(error, "Не удалось изменить пароль");
-    passwordRecovery = false;
+    rememberPasswordForm(null);
     const cleanUrl = new URL(window.location.href);
     cleanUrl.searchParams.delete("password-recovery");
     cleanUrl.hash = "";
@@ -402,6 +437,8 @@
     sendMagicLink,
     requestPasswordReset,
     updatePassword,
+    openPasswordForm,
+    closePasswordForm,
     signOut,
     updateDisplayName,
     fetchWorkspace,
