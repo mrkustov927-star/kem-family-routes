@@ -446,6 +446,16 @@
     updatePasswordResetCooldown.timer = window.setTimeout(updatePasswordResetCooldown, 1000);
   }
 
+  function showMailRequestError(error, fallback) {
+    if (error.code === "over_email_send_rate_limit") {
+      localStorage.removeItem(STORAGE_PASSWORD_RESET_COOLDOWN);
+      updatePasswordResetCooldown();
+    } else if (/через минуту/i.test(error.message)) {
+      startPasswordResetCooldown();
+    }
+    setPasswordResetStatus(error.message || fallback, "error");
+  }
+
   function startPasswordResetCooldown() {
     localStorage.setItem(STORAGE_PASSWORD_RESET_COOLDOWN, String(Date.now() + PASSWORD_RESET_COOLDOWN_MS));
     updatePasswordResetCooldown();
@@ -2663,9 +2673,9 @@
     }
     try {
       await community.sendMagicLink(email);
-      showToast("Ссылка для входа отправлена на почту");
+      setPasswordResetStatus("Ссылка для входа отправлена на почту.", "success");
     } catch (error) {
-      showToast(error.message || "Не удалось отправить ссылку");
+      showMailRequestError(error, "Не удалось отправить ссылку");
     }
   });
   els.resetPasswordButton.addEventListener("click", async () => {
@@ -2685,10 +2695,7 @@
       startPasswordResetCooldown();
       showToast("Письмо для восстановления отправлено");
     } catch (error) {
-      const message = error.message || "Не удалось отправить письмо";
-      setPasswordResetStatus(message, "error");
-      if (/лимит писем|через минуту/i.test(message)) startPasswordResetCooldown();
-      showToast(message);
+      showMailRequestError(error, "Не удалось отправить письмо");
     } finally {
       updatePasswordResetCooldown();
     }
