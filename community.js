@@ -6,6 +6,24 @@
   const listeners = new Set();
   let client = null;
   let user = null;
+  const ownerId = "add7739c-beac-4b0a-9ecc-04433b14199e";
+  const displayUrls = new Map();
+  async function ownerSession(session) {
+    if (!session) { displayUrls.clear(); return null; }
+    if (session.user?.id !== ownerId) {
+      await client.auth.signOut({ scope: "local" });
+      return null;
+    }
+    const {data,error}=await client.auth.getUser();
+    return !error && data.user?.id===ownerId ? data.user : null;
+  }
+  async function signPhotos(paths) {
+    if (!user || !paths.length) return;
+    const bucket = client.storage.from("point-photos");
+    const {data,error}=await bucket.createSignedUrls([...new Set(paths)],3600);
+    if(error) { console.warn(error); return; }
+    for(const item of data || []) if(item.signedUrl) displayUrls.set(bucket.getPublicUrl(item.path).data.publicUrl,item.signedUrl);
+  }
   let profile = null;
   let schemaReady = false;
   let realtimeChannel = null;
@@ -77,7 +95,7 @@
     if (!client) return null;
     const { data, error } = await client.auth.getSession();
     if (error) throw normalizeError(error, "Не удалось проверить вход");
-    user = data.session?.user || null;
+    user = await ownerSession(data.session);
     restorePasswordForm(data.session);
     if (user) {
       try { await loadProfile(); } catch (error) { emit("error", error); }
@@ -100,7 +118,7 @@
     });
     client.auth.onAuthStateChange((event, session) => {
       window.setTimeout(async () => {
-        user = session?.user || null;
+        user = await ownerSession(session);
         if (user && (event === "PASSWORD_RECOVERY" || (recoveryAccess && session.access_token === recoveryAccess))) {
           rememberPasswordForm(user.id);
           recoveryAccess = null;
@@ -142,6 +160,7 @@
     const { error } = await client.auth.signInWithPassword({ email, password });
     if (error) throw normalizeError(error, "Не удалось войти");
     await refreshSession();
+    if (!user) throw new Error("Доступ к сайту закрыт.");
   }
 
   async function sendMagicLink(email) {
@@ -217,6 +236,14 @@
     const error = pointsResult.error || photosResult.error || waypointResult.error;
     if (error) throw normalizeError(error, "Не удалось загрузить общую карту");
     schemaReady = true;
+    const paths=(photosResult.data || []).map(p=>p.storage_path).filter(Boolean);
+    const prefix=client.storage.from("point-photos").getPublicUrl("").data.publicUrl;
+    function collect(value) {
+      if(typeof value==="string" && value.startsWith(prefix)) paths.push(value.slice(prefix.length).split("?")[0]);
+      else if(value && typeof value==="object") Object.values(value).forEach(collect);
+    }
+    collect(pointsResult.data);
+    await signPhotos(paths);
     const photos = (photosResult.data || []).map(photo => {
       const publicUrl = client.storage.from("point-photos").getPublicUrl(photo.storage_path).data.publicUrl;
       return { ...photo, publicUrl };
@@ -380,6 +407,7 @@
       await client.storage.from("point-photos").remove([path]);
       throw normalizeError(error, "Не удалось записать фотографию");
     }
+    await signPhotos([path]);
     return { ...data, publicUrl: client.storage.from("point-photos").getPublicUrl(path).data.publicUrl };
   }
 
@@ -395,6 +423,7 @@
       upsert: false
     });
     if (error) throw normalizeError(error, "Не удалось загрузить обложку");
+    await signPhotos([path]);
     return {
       storagePath: path,
       publicUrl: client.storage.from("point-photos").getPublicUrl(path).data.publicUrl
@@ -413,6 +442,7 @@
       cacheControl: "31536000", contentType: file.type, upsert: false
     });
     if (error) throw normalizeError(error, "Не удалось загрузить изображение");
+    await signPhotos([path]);
     return { storagePath: path, publicUrl: client.storage.from("point-photos").getPublicUrl(path).data.publicUrl };
   }
 
@@ -432,6 +462,7 @@
   }
 
   window.KemCommunity = {
+    imageUrl: url => displayUrls.get(url) || url,
     init,
     current,
     on,
