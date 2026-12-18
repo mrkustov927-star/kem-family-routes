@@ -19,8 +19,8 @@
         const config = window.KEM_SUPABASE_CONFIG;
         if (!window.supabase || !config?.url || !config?.publishableKey) throw new Error("Authentication unavailable");
         const client = window.supabase.createClient(config.url, config.publishableKey);
-        const { data, error } = await client.auth.getSession();
-        if (error || !data.session?.user) throw new Error("Sign in required");
+        const { data, error } = await client.auth.getUser();
+        if (error || data.user?.id !== "add7739c-beac-4b0a-9ecc-04433b14199e") throw new Error("Sign in required");
         document.documentElement.classList.remove("reference-locked");
       } catch (_) { window.location.replace("./"); }
     })();
