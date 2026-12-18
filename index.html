@@ -308,8 +308,8 @@
       <button class="dialog-close" type="button" data-close-dialog="authDialog" aria-label="Закрыть">×</button>
       <p class="eyebrow">Общая редакционная карта</p>
       <div id="authSignedOut">
-        <h2>Вход участника</h2>
-        <p class="muted">После входа вы сможете редактировать все точки, добавлять фотографии и сохранять общий маршрут. Учётную запись создаёт руководитель проекта.</p>
+        <h2>Вход владельца</h2>
+        <p class="muted">Сайт временно закрыт для участников.</p>
         <label>Электронная почта<input id="authEmail" name="email" type="email" autocomplete="email" required placeholder="name@example.ru"></label>
         <label>Пароль<input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Пароль участника"></label>
         <button class="text-button auth-recovery-link" id="resetPasswordButton" type="button">Забыли пароль?</button>
@@ -318,7 +318,7 @@
           <button class="button button--ghost" id="magicLinkButton" type="button">Получить ссылку на почту</button>
           <button class="button button--primary" id="signInButton" type="submit">Войти</button>
         </div>
-        <p class="form-note">Для доступа к сайту войдите в учётную запись участника. Если у вас её нет, обратитесь к руководителю проекта.</p>
+        <p class="form-note">Доступ открыт только владельцу проекта.</p>
       </div>
       <div id="authRecovery" hidden>
         <h2>Новый пароль</h2>
@@ -437,7 +437,7 @@
   <script src="./routes.js?v=20261115-cards-1"></script>
   <script src="./intervention-cards.js?v=20261115-cards-1"></script>
   <script src="./supabase-config.js?v=20260718-2"></script>
-  <script src="./community.js?v=20261208-recovery-3"></script>
-  <script src="./app.js?v=20261208-recovery-3"></script>
+  <script src="./community.js?v=20261218-owner-1"></script>
+  <script src="./app.js?v=20261218-owner-1"></script>
 </body>
 </html>
