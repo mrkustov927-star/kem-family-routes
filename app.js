@@ -1,6 +1,7 @@
 (function () {
   "use strict";
 
+  const displayPhoto = url => window.KemCommunity?.imageUrl?.(url) || url;
   const route = window.KEM_ROUTE;
   const photos = window.KEM_PHOTOS || [];
   const routeGeometry = window.KEM_ROUTE_GEOMETRY || null;
@@ -363,7 +364,7 @@
         : url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>` : `<strong>${escapeHtml(item.title)}</strong>`;
       return `<li>${title}<p>${escapeHtml(item.text)}</p></li>`;
     }).join("");
-    const sources = (overview.sources || []).filter(item => safeExternalUrl(item.url)).map(item => `<li><a href="${escapeHtml(safeExternalUrl(item.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a></li>`).join("");
+    const sources = (overview.sources || []).filter(item => safeExternalUrl(item.url)).map(item => `<li><a href="${escapeHtml(displayPhoto(safeExternalUrl(item.url)))}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a></li>`).join("");
     els.routeOverviewContent.innerHTML = `
       <h3>${escapeHtml(overview.theme)}</h3>
       <p>${escapeHtml(overview.introduction)}</p>
@@ -526,7 +527,7 @@
       ? `<a href="${escapeHtml(safeExternalUrl(cover.source))}" target="_blank" rel="noopener noreferrer">Источник изображения</a>`
       : escapeHtml(cover.source)) : "";
     const galleryLink = cover?.photoId ? `<button class="text-button" type="button" data-photo-id="${escapeHtml(cover.photoId)}">Открыть в галерее</button>` : "";
-    return `<div class="point-cover"><div class="${className}${point.coverImage && mode !== "guide" ? " dialog-visual--custom" : ""}">${cover ? `<img class="point-cover-image" src="${escapeHtml(cover.src)}" alt="${escapeHtml(cover.alt)}">` : ""}<p class="point-cover-empty"${cover ? " hidden" : ""}>${cover ? "Фотография временно недоступна." : "Фотография этой точки пока не добавлена."}</p>${actions}</div>${caption || source || galleryLink ? `<p class="point-cover-caption">${[caption, source, galleryLink].filter(Boolean).join(" · ")}</p>` : ""}</div>`;
+    return `<div class="point-cover"><div class="${className}${point.coverImage && mode !== "guide" ? " dialog-visual--custom" : ""}">${cover ? `<img class="point-cover-image" src="${escapeHtml(displayPhoto(cover.src))}" alt="${escapeHtml(cover.alt)}">` : ""}<p class="point-cover-empty"${cover ? " hidden" : ""}>${cover ? "Фотография временно недоступна." : "Фотография этой точки пока не добавлена."}</p>${actions}</div>${caption || source || galleryLink ? `<p class="point-cover-caption">${[caption, source, galleryLink].filter(Boolean).join(" · ")}</p>` : ""}</div>`;
   }
 
   function bindPointCoverFallbacks(container) {
@@ -1099,7 +1100,7 @@
       const marker = L.marker(point.coordinates, {
         icon: L.divIcon({
           className: "",
-          html: `<div class="photo-map-marker${photo.isDraft ? " photo-map-marker--draft" : ""}" style="background-image:url('${photo.src}')"><span>${escapeHtml(photoPointDetails(photo.pointId)?.number ?? "—")}</span></div>`,
+          html: `<div class="photo-map-marker${photo.isDraft ? " photo-map-marker--draft" : ""}" style="background-image:url('${displayPhoto(photo.src)}')"><span>${escapeHtml(photoPointDetails(photo.pointId)?.number ?? "—")}</span></div>`,
           iconSize: [54, 54],
           iconAnchor: [27, 27],
           popupAnchor: [0, -29]
@@ -1191,7 +1192,7 @@
         if (!point?.coordinates || !pointIsOnSelectedRoute(photo.pointId)) return;
         addYandexMarker(
           point.coordinates,
-          `<div class="photo-map-marker${photo.isDraft ? " photo-map-marker--draft" : ""}" style="background-image:url('${photo.src}')"><span>${escapeHtml(photoPointDetails(photo.pointId)?.number ?? "—")}</span></div>`,
+          `<div class="photo-map-marker${photo.isDraft ? " photo-map-marker--draft" : ""}" style="background-image:url('${displayPhoto(photo.src)}')"><span>${escapeHtml(photoPointDetails(photo.pointId)?.number ?? "—")}</span></div>`,
           `Фотография: ${photo.title}`,
           () => openPhoto(photo.id),
           true
@@ -1365,7 +1366,7 @@
     els.photoStrip.innerHTML = allPhotos()
       .filter(photo => pointIsOnSelectedRoute(photo.pointId))
       .sort((a, b) => routeOrder.get(a.pointId) - routeOrder.get(b.pointId))
-      .map(photo => `<button class="photo-card${photo.isDraft ? " photo-card--draft" : ""}" type="button" data-photo-id="${escapeHtml(photo.id)}"><span class="photo-card__preview"><img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt || photo.title)}" loading="lazy" decoding="async"></span><span class="photo-card__copy"><span>${photo.isDraft ? "Черновик" : `Точка ${escapeHtml(photoPointDetails(photo.pointId)?.number ?? "—")}`}</span><strong>${escapeHtml(photo.title)}</strong><small>${escapeHtml(photo.date || "Дата уточняется")}</small><small class="photo-card__caption">${escapeHtml(photo.caption || "")}</small><small class="photo-card__author">Автор: ${escapeHtml(photo.author || "Не указан")}</small></span></button>`).join("");
+      .map(photo => `<button class="photo-card${photo.isDraft ? " photo-card--draft" : ""}" type="button" data-photo-id="${escapeHtml(photo.id)}"><span class="photo-card__preview"><img src="${escapeHtml(displayPhoto(photo.src))}" alt="${escapeHtml(photo.alt || photo.title)}" loading="lazy" decoding="async"></span><span class="photo-card__copy"><span>${photo.isDraft ? "Черновик" : `Точка ${escapeHtml(photoPointDetails(photo.pointId)?.number ?? "—")}`}</span><strong>${escapeHtml(photo.title)}</strong><small>${escapeHtml(photo.date || "Дата уточняется")}</small><small class="photo-card__caption">${escapeHtml(photo.caption || "")}</small><small class="photo-card__author">Автор: ${escapeHtml(photo.author || "Не указан")}</small></span></button>`).join("");
   }
 
   function openPhoto(photoId) {
@@ -1379,7 +1380,7 @@
       : photo.isDraft
         ? `<p><button class="text-button text-button--danger" type="button" data-delete-photo-draft="${photo.id}">Удалить этот черновик</button></p>`
         : `<p><button class="text-button" type="button" data-edit-point="${photo.pointId}">Уточнить подпись или автора →</button></p>`;
-    els.photoDialogContent.innerHTML = `<img class="photo-viewer__image" src="${photo.src}" alt="${escapeHtml(photo.alt || photo.title)}"><div class="photo-viewer__copy"><p class="eyebrow">${photo.isDraft ? "Черновик участника" : `Фото · точка ${escapeHtml(photoPointDetails(photo.pointId)?.number ?? "—")}`}</p><h2>${escapeHtml(photo.title)}</h2><p>${escapeHtml(photo.caption)}</p><div class="photo-meta"><div><strong>Дата</strong><span>${escapeHtml(photo.date || "Не указана")}</span></div><div><strong>Автор</strong><span>${escapeHtml(photo.author)}</span></div><div><strong>Источник</strong><span>${escapeHtml(photo.source || "Личный материал")}</span></div><div><strong>Статус прав</strong><span>${escapeHtml(photo.rightsStatus)}</span></div></div>${restrictedEditing() ? "" : draftAction}</div>`;
+    els.photoDialogContent.innerHTML = `<img class="photo-viewer__image" src="${displayPhoto(photo.src)}" alt="${escapeHtml(photo.alt || photo.title)}"><div class="photo-viewer__copy"><p class="eyebrow">${photo.isDraft ? "Черновик участника" : `Фото · точка ${escapeHtml(photoPointDetails(photo.pointId)?.number ?? "—")}`}</p><h2>${escapeHtml(photo.title)}</h2><p>${escapeHtml(photo.caption)}</p><div class="photo-meta"><div><strong>Дата</strong><span>${escapeHtml(photo.date || "Не указана")}</span></div><div><strong>Автор</strong><span>${escapeHtml(photo.author)}</span></div><div><strong>Источник</strong><span>${escapeHtml(photo.source || "Личный материал")}</span></div><div><strong>Статус прав</strong><span>${escapeHtml(photo.rightsStatus)}</span></div></div>${restrictedEditing() ? "" : draftAction}</div>`;
     els.photoDialog.showModal();
   }
 
@@ -1935,14 +1936,14 @@
     const evidenceLinks = Array.isArray(evidence.links) ? evidence.links : [];
     const figures = evidenceImages.filter(item => item && safeExternalUrl(item.url)).map(item => `
       <figure class="visual-evidence__figure">
-        <img src="${escapeHtml(safeExternalUrl(item.url))}" alt="${escapeHtml(item.alt || item.caption || "Изображение к карточке")}" loading="lazy" decoding="async">
+        <img src="${escapeHtml(displayPhoto(safeExternalUrl(item.url)))}" alt="${escapeHtml(item.alt || item.caption || "Изображение к карточке")}" loading="lazy" decoding="async">
         <p class="visual-evidence__unavailable" hidden>Изображение временно недоступно. ${safeExternalUrl(item.source) ? "Попробуйте открыть ссылку на источник ниже." : "Проверьте ссылку на изображение."}</p>
         <figcaption>
           <strong>${escapeHtml(item.caption || "Изображение к карточке")}</strong>
           <span>${[item.credit ? escapeHtml(item.credit) : "", safeExternalUrl(item.source) ? `<a href="${escapeHtml(safeExternalUrl(item.source))}" target="_blank" rel="noopener noreferrer">источник изображения</a>` : "", item.license ? (safeExternalUrl(item.licenseUrl) ? `<a href="${escapeHtml(safeExternalUrl(item.licenseUrl))}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.license)}</a>` : escapeHtml(item.license)) : ""].filter(Boolean).join(" · ")}</span>
         </figcaption>
       </figure>`).join("");
-    const links = evidenceLinks.filter(item => item && safeExternalUrl(item.url)).map(item => `<li><a href="${escapeHtml(safeExternalUrl(item.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.label || "Открыть документ")}</a>${item.note ? ` — ${escapeHtml(item.note)}` : ""}</li>`).join("");
+    const links = evidenceLinks.filter(item => item && safeExternalUrl(item.url)).map(item => `<li><a href="${escapeHtml(displayPhoto(safeExternalUrl(item.url)))}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.label || "Открыть документ")}</a>${item.note ? ` — ${escapeHtml(item.note)}` : ""}</li>`).join("");
     const summary = evidence.summary || (!figures && !links && !evidence.next ? "Материалы для этой точки ещё не добавлены." : "");
     return `<section class="visual-evidence" aria-label="Фото и документы">
       <div class="visual-evidence__heading"><h3>Фото и документы</h3>${canEditCard(pointId) ? `<button class="visual-evidence__edit" type="button" data-edit-visual-evidence="${escapeHtml(pointId)}">✎ Редактировать</button>` : ""}</div>
@@ -1969,7 +1970,7 @@
     const preview = safeExternalUrl(row.visualOriginal.url);
     row.innerHTML = `
       <legend>Фотография или изображение</legend>
-      ${preview ? `<div class="visual-editor__preview"><img src="${escapeHtml(preview)}" alt="${escapeHtml(row.visualOriginal.alt || row.visualOriginal.caption || "Текущее изображение")}" loading="lazy"><span>Текущее изображение</span></div>` : ""}
+      ${preview ? `<div class="visual-editor__preview"><img src="${escapeHtml(displayPhoto(preview))}" alt="${escapeHtml(row.visualOriginal.alt || row.visualOriginal.caption || "Текущее изображение")}" loading="lazy"><span>Текущее изображение</span></div>` : ""}
       <label>Ссылка на изображение<input type="url" data-visual-field="url" value="${value("url")}" placeholder="https://..."></label>
       ${!restrictedEditing() ? `<label>Или загрузить с устройства<input type="file" data-visual-file accept="image/jpeg,image/png,image/webp"></label>` : ""}
       <p class="form-note">JPG, PNG или WebP, до 10 МБ. Выбранный файл заменит изображение по ссылке.</p>
